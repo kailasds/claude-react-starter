@@ -1,6 +1,6 @@
 # Anti-slop rules (fixed)
 
-"AI slop" is competent, polished UI that no one actually decided — the statistical average of ten thousand interfaces, rendered cleanly. It isn't ugly; that's what makes it hard to catch. The test a designer applies in about three seconds: *does this look like it came from somewhere, or like a model averaged a thousear designs?* This file exists so the output clears that bar.
+"AI slop" is competent, polished UI that no one actually decided — the statistical average of ten thousand interfaces, rendered cleanly. It isn't ugly; that's what makes it hard to catch. The test a designer applies in about three seconds: *does this look like it came from somewhere, or like a model averaged a thousand designs?* This file exists so the output clears that bar.
 
 These rules are synthesized from current (2025–2026) writing by working designers on what specifically reads as machine-made. They are a **floor, enforced at generation time** — not a substitute for stopping and looking at the result, which the loop at the end covers.
 

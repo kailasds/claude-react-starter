@@ -1,15 +1,17 @@
-import { CircleCheck } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { LucideProvider } from 'lucide-react'
+import { DashboardPage } from '@/components/dashboard/dashboard-page'
+import { Toaster } from '@/components/ui/sonner'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 function App() {
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-4">
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <CircleCheck className="size-5" />
-        <span>React + Vite + TypeScript + Tailwind + shadcn/ui</span>
-      </div>
-      <Button>Button</Button>
-    </div>
+    // design.md §8: one stroke width for every lucide icon in the app.
+    <LucideProvider strokeWidth={1.5}>
+      <TooltipProvider delayDuration={500}>
+        <DashboardPage />
+        <Toaster position="bottom-right" />
+      </TooltipProvider>
+    </LucideProvider>
   )
 }
 

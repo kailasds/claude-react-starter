@@ -11,10 +11,40 @@ A recurring failure mode without this section: an agent building a screen invent
 - Apply the scale via a small fixed set of Tailwind classes or spacing tokens (e.g. `--space-1` through `--space-6` mapped to Tailwind's spacing scale) — not arbitrary one-off values (`mb-[17px]`, `pt-9` chosen because it looked fine on one screen). If a genuinely new spacing need comes up, add it to the scale in `design.md`, don't invent an outlier locally.
 - **Set the background on `<html>`, not just a wrapper div**, using the same `--background` token as the rest of the app — see `polish.md` §6. This matters specifically for `design.md` outputs with a dark or non-white background: without it, overscroll bounce (notably Safari) can flash the browser's default white canvas behind an otherwise-dark page.
 
+## Composition fidelity — reference-driven screens keep the reference's layout
+
+When a screen is being built *from a reference image* (the one `design.md` was extracted from, or another the user supplies for that screen), the reference's spatial arrangement is part of the design. This is the one case where layout comes from the reference rather than being decided here — the primitives, states, and token rules in the rest of this file still apply unchanged.
+
+Preserve:
+
+- relative component positions
+- column count
+- row structure
+- component width relationships
+- component height relationships
+- alignment between neighboring cards
+- major gutters
+- section spacing
+- visual grouping
+- intentional asymmetry
+- placement of navigation, header, content and secondary regions
+
+Do not reorganize components into a generic responsive dashboard layout simply because another grid arrangement is easier to implement. If the reference uses:
+
+- 3 columns, preserve 3 columns
+- a 2:1 width relationship, preserve it
+- a wide chart beside two smaller charts, preserve that hierarchy
+- a specific row/column grouping, preserve that grouping
+
+Responsive behavior may adapt the composition at smaller breakpoints, but the desktop composition should reproduce the reference structure. Screens with no reference fall back to the defaults above.
+
 ## Stack
 
 - **React + TypeScript**, built with **Vite** (or Next.js app-router if the project is already Next — match what exists; don't migrate).
-- **Tailwind CSS** for styling.
+- **Tailwind CSS** for styling. Check the major version before wiring tokens, because it decides where the theme mapping lives:
+  - **Tailwind v4** (this starter): there is no `tailwind.config.ts`. The theme mapping is the `@theme inline { … }` block in `src/index.css`, which exposes the CSS variables as Tailwind tokens (`--color-primary: var(--primary)`, `--radius-lg: var(--radius)`, `--font-sans: …`).
+  - **Tailwind v3**: the theme mapping is `tailwind.config.ts` (`theme.extend.colors`, `borderRadius`, `fontFamily`).
+  - The rest of this kit says "the theme mapping" to mean whichever of these the project uses. Never create a `tailwind.config.ts` in a v4 project.
 - **shadcn/ui** for component primitives, living in `components/ui/` — already installed if a foundation was detected (see below), otherwise installed via the CLI as part of scaffolding.
 - Fonts loaded per `design.md` (self-hosted via `@fontsource/*` or a `<link>` — match the project; don't introduce a font not named in `design.md`).
 
@@ -41,11 +71,11 @@ Both structural signals present, and `package.json` confirms a compatible setup 
 
 **Verification, once detected — confirm rather than assume:**
 - `index.css` declares the shadcn variable names `design.md` needs to write into, at neutral values rather than a previous project's actual palette.
-- `tailwind.config.ts`'s `borderRadius` block actually maps to `--radius` — the known gap where a scaffold can look right and still not bind buttons/inputs (see the Radius section below).
+- The theme mapping's radius tokens actually derive from `--radius` (v4: the `--radius-sm` … `--radius-4xl` entries in `@theme inline`; v3: the `borderRadius` block in `tailwind.config.ts`) — the known gap where a scaffold can look right and still not bind buttons/inputs (see the Radius section below).
 - The `<html>` background rule (`polish.md` §6) is in place if the project is dark-themed.
 - No assumption about *which* shadcn components are present — work with whatever's in `components/ui/`. A full catalog is a legitimate, expected state, not something to prune or second-guess.
 
-**The test**: wire an extracted `design.md` into `index.css`/`tailwind.config.ts` only. If the app restyles cleanly with zero component edits, the foundation is sound. If something needs hand-editing, that's a token-bridge gap in the *existing* foundation to fix in place — not a reason to rescaffold.
+**The test**: wire an extracted `design.md` into `index.css` and the theme mapping only. If the app restyles cleanly with zero component edits, the foundation is sound. If something needs hand-editing, that's a token-bridge gap in the *existing* foundation to fix in place — not a reason to rescaffold.
 
 This kit doesn't manage or refresh whatever produced the foundation — that's outside its scope. It only detects, verifies, and builds on top of what's there.
 
@@ -59,23 +89,23 @@ src/
 ├── lib/
 │   └── utils.ts       # cn() helper etc. (shadcn default)
 ├── app/ or pages/     # routes/screens
-├── index.css          # Tailwind directives + the CSS variables design.md defines
+├── index.css          # Tailwind import, the CSS variables design.md defines, and (v4) the @theme inline mapping
 └── main.tsx
 components.json         # shadcn config
-tailwind.config.ts
+tailwind.config.ts      # Tailwind v3 only — absent in v4 projects like this starter
 ```
 
 ## The token bridge — the one rule that makes this whole system work
 
-shadcn/ui reads its theme from CSS variables (`--background`, `--foreground`, `--primary`, `--card`, `--border`, `--radius`, …) defined in `index.css` and referenced in `tailwind.config.ts`. **`design.md` owns the values of those variables; this file owns the fact that everything must go through them.**
+shadcn/ui reads its theme from CSS variables (`--background`, `--foreground`, `--primary`, `--card`, `--border`, `--radius`, …) defined in `index.css` and exposed to Tailwind through the theme mapping (`@theme inline` in v4, `tailwind.config.ts` in v3). **`design.md` owns the values of those variables; this file owns the fact that everything must go through them.**
 
 - Every color, radius, and font in the app resolves to a shadcn CSS variable or a Tailwind token backed by one. No raw hex in component files, ever.
-- When `design.md` is (re)generated, the *only* files that should change to restyle the whole app are `index.css` (the variable values) and `tailwind.config.ts` (font family, any extra tokens). Components never change to restyle.
-- If a design needs a token shadcn doesn't ship by default (a second accent, a "muted-brand" surface), add it as a new CSS variable following shadcn's naming convention (`--accent-2`, `--surface-raised`) and expose it in the Tailwind config — don't inline it.
+- When `design.md` is (re)generated, the *only* files that should change to restyle the whole app are `index.css` (the variable values) and the theme mapping (font family, any extra tokens) — in a v4 project both live in `index.css`, so it is the single restyle file. Components never change to restyle.
+- If a design needs a token shadcn doesn't ship by default (a second accent, a "muted-brand" surface), add it as a new CSS variable following shadcn's naming convention (`--accent-2`, `--surface-raised`) and expose it in the theme mapping (v4: add `--color-accent-2: var(--accent-2)` to `@theme inline`) — don't inline it.
 
 ### Radius specifically — a known gap worth checking explicitly
 
-shadcn's generated primitives (`Button`, `Input`, `Select`, `Badge`, `Card`, `Dialog`, …) ship with their own Tailwind radius classes (`rounded-md`, `rounded-lg`) out of the box. Those classes only pick up `design.md`'s radius if `tailwind.config.ts`'s `borderRadius` block maps them to `--radius` (the shadcn CLI does this correctly when it scaffolds fresh — the usual failure is a primitive that got hand-edited afterward, or a radius value hardcoded when a component was built before the token wiring was in place). This is the single most common inconsistency in practice — sharp-cornered buttons sitting next to rounded cards — so treat it as a required check, not an assumption:
+shadcn's generated primitives (`Button`, `Input`, `Select`, `Badge`, `Card`, `Dialog`, …) ship with their own Tailwind radius classes (`rounded-md`, `rounded-lg`) out of the box. Those classes only pick up `design.md`'s radius if the theme mapping derives them from `--radius` (v4: `--radius-md: calc(var(--radius) * 0.8)` etc. in `@theme inline`; v3: the `borderRadius` block) (the shadcn CLI does this correctly when it scaffolds fresh — the usual failure is a primitive that got hand-edited afterward, or a radius value hardcoded when a component was built before the token wiring was in place). This is the single most common inconsistency in practice — sharp-cornered buttons sitting next to rounded cards — so treat it as a required check, not an assumption:
 
 - After wiring tokens, spot-check `Button`, `Input`, `Badge`, and `Card` side by side. They should visibly share the same radius family.
 - If `design.md` defines radius tiers (e.g. shell/card/control/pill), map each shadcn primitive to the *correct tier*, not all to one value — a `Button` is usually a "control" tier, a `Card` the "card" tier; a pill-shaped chip needs `rounded-full` explicitly, not the base radius token.
